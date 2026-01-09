@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id Int @id @default(autoincrement())
+  email String @db.VarChar(255) @unique
+  passwordHash String @map("password_hash")
+  isDeleted Boolean @map("is_deleted") @default(false)
+  joinedAt DateTime @map("joined_at") @default(now())
+  tasks Task[]
+  @@map("users")
+}
+
+enum TaskState {
+  PENDING @map("pending")
+  IN_PROGRESS @map("in_progress")
+  DONE @map("done")
+  @@map("task_state_enum")
+}
+
+model Task {
+  id Int @id @default(autoincrement())
+  title String @db.VarChar(100)
+  description String?
+  status TaskState @default(PENDING)
+  isDeleted Boolean @map("is_deleted") @default(false)
+  user User @relation(fields: [userId], references: [id])
+  userId Int @map("user_id")
+  @@map("tasks")
+}
