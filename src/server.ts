@@ -6,7 +6,7 @@ app.listen(config.port, () => {
   console.log(`Server listening on port ${config.port}`)
 })
 
-app.get('/', (req: Request, res: Response) => {
+app.get('/home', (req: Request, res: Response) => {
   try {
     res.send('Welcome to the API Task Flow :)')
   } catch (error) {
