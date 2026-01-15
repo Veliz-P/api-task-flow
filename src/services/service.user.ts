@@ -3,7 +3,7 @@ import { hashPassword } from '../utils/password'
 async function createUser(
   email: string,
   password: string
-): Promise<Object | void> {
+): Promise<object | void> {
   if (
     email.length > 255 ||
     email.length < 10 ||

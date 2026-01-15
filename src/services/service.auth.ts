@@ -89,7 +89,6 @@ async function refreshAuthToken(
   refreshToken: string
 ): Promise<TokenBody | AuthError | void> {
   const decoded = verifyRefreshToken(refreshToken)
-  console.log(decoded)
   if (
     typeof decoded !== 'object' ||
     !('userId' in decoded) ||
@@ -109,6 +108,7 @@ async function refreshAuthToken(
     },
   })
   if (!dbHashRefreshToken) return { message: 'Invalid token' }
+
   let hashRefreshToken = await hashToken(refreshToken)
   if (hashRefreshToken !== dbHashRefreshToken.tokenHash)
     return { message: 'Invalid token' }
@@ -118,6 +118,7 @@ async function refreshAuthToken(
     },
   })
   if (!user) return { message: 'User not found' }
+
   const accessPayload = {
     id: user.id,
     email: user.email,
