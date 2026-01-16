@@ -1,0 +1,51 @@
+export enum HttpStatus {
+  OK = 200,
+  CREATED = 201,
+  NO_CONTENT = 204,
+  BAD_REQUEST = 400,
+  UNAUTHORIZED = 401,
+  FORBIDDEN = 403,
+  NOT_FOUND = 404,
+  INTERNAL_SERVER_ERROR = 500,
+}
+
+class AppError extends Error {
+  status: number
+  constructor(message: string, status: number = HttpStatus.BAD_REQUEST) {
+    super(message)
+    this.name = 'AppError'
+    this.status = status
+  }
+}
+
+class NotFoundError extends AppError {
+  constructor(message: string = 'Resource not found') {
+    super(message, HttpStatus.NOT_FOUND)
+  }
+}
+
+class InvalidDataError extends AppError {
+  constructor(message: string = 'Invalid data provided') {
+    super(message)
+  }
+}
+
+class UnauthorizedError extends AppError {
+  constructor(message: string = 'Unauthorized') {
+    super(message, HttpStatus.UNAUTHORIZED)
+  }
+}
+
+class ForbiddenError extends AppError {
+  constructor(message: string = 'Forbidden') {
+    super(message, HttpStatus.FORBIDDEN)
+  }
+}
+
+export {
+  AppError,
+  NotFoundError,
+  InvalidDataError,
+  UnauthorizedError,
+  ForbiddenError,
+}

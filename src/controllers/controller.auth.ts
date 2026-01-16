@@ -5,58 +5,34 @@ import {
   verifyAuthToken,
   refreshAuthToken,
 } from '../services/service.auth'
+import { HttpStatus, UnauthorizedError } from '../errors/http.error'
 
 async function register(req: Request, res: Response): Promise<void> {
   const { email, password } = req.body
-  if (!email || !password) {
-    res.status(400).json({ message: 'Some data fields are missing' })
-    return
-  }
   const user = await createUser(email, password)
-  res.status(201).json(user)
+  res.status(HttpStatus.CREATED).json(user)
 }
 
 async function login(req: Request, res: Response): Promise<void> {
   const { email, password } = req.body
-  if (!email || !password) {
-    res.status(400).json({ message: 'Some data fields are missing' })
-    return
-  }
-  const results = await loginUser(email, password)
-
-  if (results && 'message' in results) {
-    res.status(400).json(results.message)
-  } else if (results && 'accessToken' in results) {
-    res.status(200).json(results)
+  const credentials = await loginUser(email, password)
+  if (credentials && 'accessToken' in credentials) {
+    res.status(HttpStatus.OK).json(credentials)
   }
 }
 
 async function verify(req: Request, res: Response): Promise<void> {
   const { accessToken } = req.body
-  if (!accessToken.trim()) {
-    res.status(400).json({ message: 'No access token provided' })
-    return
-  }
   const isValid = await verifyAuthToken(accessToken)
-
-  if (isValid) {
-    res.status(200).json({ message: 'Token is valid' })
-  } else {
-    res.status(400).json({ message: 'Invalid token' })
-  }
+  if (!isValid) throw new UnauthorizedError()
+  res.status(HttpStatus.OK).json({ message: 'Token is valid' })
 }
 
 async function refresh(req: Request, res: Response): Promise<void> {
   const { refreshToken } = req.body
-  if (!refreshToken.trim()) {
-    res.status(400).json({ message: 'No refresh token provided' })
-    return
-  }
   const results = await refreshAuthToken(refreshToken)
-  if (results && 'message' in results) {
-    res.status(400).json(results.message)
-  } else if (results && 'accessToken' in results && 'refreshToken' in results) {
-    res.status(200).json(results)
+  if (results && 'accessToken' in results && 'refreshToken' in results) {
+    res.status(HttpStatus.OK).json(results)
   }
 }
 

@@ -6,41 +6,33 @@ import {
   deleteTask,
 } from '../services/service.task'
 import { TaskState } from '../generated/prisma/enums'
-
+import { AppError, HttpStatus } from '../errors/http.error'
+import { isTaskStatus } from '../services/service.task'
 class TaskController {
   public static async getTasks(req: Request, res: Response): Promise<void> {
     const { cursor } = req.query
     const pageSize = req.query['page-size']
     if (pageSize && isNaN(Number(pageSize))) {
-      res.status(400).json({ message: 'Page size must be a number' })
-      return
+      throw new AppError('Page size must be a number')
     }
     const paginatedResult = await getTasks(
       cursor ? Number(cursor) : undefined,
       Number(pageSize) || 20
     )
-    res.status(200).json(paginatedResult)
+    res.status(HttpStatus.OK).json(paginatedResult)
   }
 
   public static async createTask(req: Request, res: Response): Promise<void> {
     const { title, description, userId } = req.body
     const newTask = await createTask(title, userId, description)
-    res.status(201).json(newTask)
+    res.status(HttpStatus.CREATED).json(newTask)
   }
 
   public static async updateTask(req: Request, res: Response): Promise<void> {
     const { title, description, userId, status } = req.body
     const { id } = req.params
-    if (!id || isNaN(Number(id))) {
-      res.status(400).json({ message: 'Invalid ID parameter' })
-      return
-    }
-    if (
-      typeof status !== 'string' ||
-      !Object.values(TaskState).includes(status.toLowerCase() as TaskState)
-    ) {
-      res.status(400).json({ message: 'Invalid task status' })
-      return
+    if (!isTaskStatus(status)) {
+      throw new AppError('Invalid task status')
     }
     const updatedTask = await updateTask(
       Number(id),
@@ -49,21 +41,16 @@ class TaskController {
       description,
       status as TaskState
     )
-    res.status(200).json(updatedTask)
+    res.status(HttpStatus.OK).json(updatedTask)
   }
 
   public static async deleteTask(req: Request, res: Response): Promise<void> {
     const { id } = req.params
-    if (!id || isNaN(Number(id))) {
-      res.status(400).json({ message: 'Invalid ID parameter' })
-      return
-    }
     const isDeleted = await deleteTask(Number(id))
-    if (isDeleted) {
-      res.status(204).json({ message: 'Task deleted successfully' })
-    } else {
-      res.status(404).json({ message: 'Task not found' })
+    if (!isDeleted) {
+      throw new AppError('Task could not be deleted', HttpStatus.NOT_FOUND)
     }
+    res.status(HttpStatus.NO_CONTENT).send()
   }
 }
 

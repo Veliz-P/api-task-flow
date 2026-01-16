@@ -10,6 +10,11 @@ import {
   RefreshTokenPayload,
   REFRESH_TOKEN_LIFETIME,
 } from '../utils/jwt'
+import {
+  UnauthorizedError,
+  InvalidDataError,
+  NotFoundError,
+} from '../errors/http.error'
 
 interface TokenBody {
   accessToken: string
@@ -17,86 +22,79 @@ interface TokenBody {
   user: object
 }
 
-interface AuthError {
-  message: string
-}
-
 async function loginUser(
   email: string,
   rawPassword: string
-): Promise<TokenBody | AuthError | void> {
-  try {
-    if (!email.trim() || !rawPassword.trim())
-      return { message: 'Some data fields are missing' }
-    const user = await prisma.user.findFirst({
-      where: {
-        email: email,
-      },
-    })
-    if (!user) return { message: 'User not found' }
-    const isValid = await verifyPassword(rawPassword, user.passwordHash)
-    if (!isValid) return { message: 'Invalid password' }
+): Promise<TokenBody> {
+  if (!email.trim() || !rawPassword.trim())
+    throw new InvalidDataError(
+      'Required fields not provided, these are: email, password'
+    )
+  const user = await prisma.user.findFirst({
+    where: {
+      email: email,
+    },
+  })
+  if (!user) throw new NotFoundError('User not found')
+  const isValid = await verifyPassword(rawPassword, user.passwordHash)
+  if (!isValid) throw new UnauthorizedError()
 
-    const accessPayload = {
-      id: user.id,
-      email: user.email,
-      joinedAt: user.joinedAt,
-      isDeleted: user.isDeleted,
-    }
-    const refreshPayload: RefreshTokenPayload = {
-      userId: user.id,
-      sessionExpiresAt: Date.now() + REFRESH_TOKEN_LIFETIME,
-    }
-
-    const accessToken = generateAccessToken(accessPayload)
-    const refreshToken = generateRefreshToken(refreshPayload)
-    const hashRefreshToken = await hashToken(refreshToken)
-
-    await prisma.authRefreshToken.updateMany({
-      where: {
-        userId: user.id,
-        isExpired: false,
-      },
-      data: {
-        isExpired: true,
-      },
-    })
-
-    await prisma.authRefreshToken.create({
-      data: {
-        tokenHash: hashRefreshToken,
-        userId: user.id,
-      },
-    })
-    return { accessToken, refreshToken, user: accessPayload }
-  } catch (error) {
-    console.error(error)
+  const accessPayload = {
+    id: user.id,
+    email: user.email,
+    joinedAt: user.joinedAt,
+    isDeleted: user.isDeleted,
   }
+  const refreshPayload: RefreshTokenPayload = {
+    userId: user.id,
+    sessionExpiresAt: Date.now() + REFRESH_TOKEN_LIFETIME,
+  }
+
+  const accessToken = generateAccessToken(accessPayload)
+  const refreshToken = generateRefreshToken(refreshPayload)
+  const hashRefreshToken = await hashToken(refreshToken)
+
+  await prisma.authRefreshToken.updateMany({
+    where: {
+      userId: user.id,
+      isExpired: false,
+    },
+    data: {
+      isExpired: true,
+    },
+  })
+
+  await prisma.authRefreshToken.create({
+    data: {
+      tokenHash: hashRefreshToken,
+      userId: user.id,
+    },
+  })
+  return { accessToken, refreshToken, user: accessPayload }
 }
 
 async function verifyAuthToken(accessToken: string): Promise<boolean> {
+  if (!accessToken.trim())
+    throw new InvalidDataError('Access token is required')
   let isValidToken = false
-  try {
-    const decoded = verifyAccessToken(accessToken)
-    isValidToken = typeof decoded === 'object' && 'id' in decoded
-  } catch (error) {
-    console.error(error)
-  }
+  const decoded = verifyAccessToken(accessToken)
+  isValidToken = typeof decoded === 'object' && 'id' in decoded
   return isValidToken
 }
 
-async function refreshAuthToken(
-  refreshToken: string
-): Promise<TokenBody | AuthError | void> {
+async function refreshAuthToken(refreshToken: string): Promise<TokenBody> {
+  if (!refreshToken.trim())
+    throw new InvalidDataError('Refresh token is required')
   const decoded = verifyRefreshToken(refreshToken)
   if (
     typeof decoded !== 'object' ||
     !('userId' in decoded) ||
     !('sessionExpiresAt' in decoded)
   )
-    return { message: 'Invalid token' }
+    throw new InvalidDataError('Invalid token')
 
-  if (Date.now() > decoded.sessionExpiresAt) return { message: 'Token expired' }
+  if (Date.now() > decoded.sessionExpiresAt)
+    throw new InvalidDataError('Token expired')
 
   const dbHashRefreshToken = await prisma.authRefreshToken.findFirst({
     where: {
@@ -107,17 +105,17 @@ async function refreshAuthToken(
       createdAt: 'desc',
     },
   })
-  if (!dbHashRefreshToken) return { message: 'Invalid token' }
+  if (!dbHashRefreshToken) throw new NotFoundError('Token not found')
 
   let hashRefreshToken = await hashToken(refreshToken)
   if (hashRefreshToken !== dbHashRefreshToken.tokenHash)
-    return { message: 'Invalid token' }
+    throw new InvalidDataError('Invalid token')
   const user = await prisma.user.findFirst({
     where: {
       id: decoded.id,
     },
   })
-  if (!user) return { message: 'User not found' }
+  if (!user) throw new NotFoundError('User not found')
 
   const accessPayload = {
     id: user.id,

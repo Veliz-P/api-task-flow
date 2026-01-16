@@ -1,9 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
-import { ApiError } from '../services/service.task'
-
-export interface AppError extends Error {
-  status?: number
-}
+import { AppError, HttpStatus } from '../errors/http.error'
+import config from '../config/config'
 
 export const errorHandler = (
   err: Error,
@@ -11,8 +8,13 @@ export const errorHandler = (
   res: Response,
   next: NextFunction
 ): void => {
-  console.error(err.stack)
-  res.status(err instanceof ApiError ? 400 : 500).json({
-    message: err.message || 'Internal Server Error',
-  })
+  if (config.nodeEnv === 'development') console.error(err.stack)
+
+  res
+    .status(
+      err instanceof AppError ? err.status : HttpStatus.INTERNAL_SERVER_ERROR
+    )
+    .json({
+      message: err.message || 'Internal Server Error',
+    })
 }
