@@ -7,6 +7,7 @@ export enum HttpStatus {
   FORBIDDEN = 403,
   NOT_FOUND = 404,
   INTERNAL_SERVER_ERROR = 500,
+  CONFLICT = 409,
 }
 
 class AppError extends Error {
@@ -42,10 +43,17 @@ class ForbiddenError extends AppError {
   }
 }
 
+class ConflictError extends AppError {
+  constructor(message: string = 'Conflict') {
+    super(message, HttpStatus.CONFLICT)
+  }
+}
+
 export {
   AppError,
   NotFoundError,
   InvalidDataError,
   UnauthorizedError,
   ForbiddenError,
+  ConflictError,
 }
