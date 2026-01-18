@@ -7,7 +7,7 @@ export const logger = (
 ): void => {
   const date = new Date()
   console.log(
-    `${date.toLocaleString()} - METHOD: ${req.method} - URL: ${req.url}`
+    `${date.toLocaleString()} - METHOD: ${req.method} - URL: ${req.url} `
   )
   next()
 }

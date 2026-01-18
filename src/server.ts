@@ -1,15 +1,17 @@
-import app from './app'
 import config from './config/config'
-import { Request, Response } from 'express'
+import { initRedis } from './config/redis'
 
-app.listen(config.port, () => {
-  console.log(`Server listening on port ${config.port}`)
-})
+async function start() {
+  await initRedis()
 
-app.get('/home', (req: Request, res: Response) => {
-  try {
-    res.send('Welcome to the API Task Flow :)')
-  } catch (error) {
-    res.status(500).send(error)
-  }
+  const { default: app } = await import('./app')
+
+  app.listen(config.port, () => {
+    console.log(`Server listening on port ${config.port}`)
+  })
+}
+
+start().catch((err) => {
+  console.error('Failed to start server', err)
+  process.exit(1)
 })

@@ -5,11 +5,12 @@ import {
   verify,
   refresh,
 } from '../controllers/controller.auth'
+import { authRateLimiter } from '../middleware/limiters.middleware'
 
 const router = Router()
 
-router.post('/register', register)
-router.post('/login', login)
+router.post('/register', authRateLimiter, register)
+router.post('/login', authRateLimiter, login)
 router.post('/verify', verify)
 router.post('/refresh', refresh)
 

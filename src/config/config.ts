@@ -8,6 +8,7 @@ interface Config {
   databaseUrl: string
   accessTokenSecret: string
   refreshTokenSecret: string
+  redisUrl: string
 }
 
 const config: Config = {
@@ -16,6 +17,7 @@ const config: Config = {
   databaseUrl: process.env.DATABASE_URL || '',
   accessTokenSecret: process.env.ACCESS_TOKEN_SECRET || '',
   refreshTokenSecret: process.env.REFRESH_TOKEN_SECRET || '',
+  redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
 }
 
 export default config
