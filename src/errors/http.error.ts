@@ -8,6 +8,7 @@ export enum HttpStatus {
   NOT_FOUND = 404,
   INTERNAL_SERVER_ERROR = 500,
   CONFLICT = 409,
+  METHOD_NOT_ALLOWED = 405,
 }
 
 class AppError extends Error {
@@ -49,6 +50,12 @@ class ConflictError extends AppError {
   }
 }
 
+class MethodNotAllowedError extends AppError {
+  constructor(message: string = 'Method not allowed') {
+    super(message, HttpStatus.METHOD_NOT_ALLOWED)
+  }
+}
+
 export {
   AppError,
   NotFoundError,
@@ -56,4 +63,5 @@ export {
   UnauthorizedError,
   ForbiddenError,
   ConflictError,
+  MethodNotAllowedError,
 }

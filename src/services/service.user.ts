@@ -50,7 +50,7 @@ class UserService {
   public static async getUserById(id: number): Promise<PublicUser | null> {
     if (id <= 0) throw new InvalidDataError('Invalid ID')
     return await prisma.user.findFirst({
-      where: { id },
+      where: { id, isDeleted: false },
       omit: {
         passwordHash: true,
       },

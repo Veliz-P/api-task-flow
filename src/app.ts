@@ -14,3 +14,11 @@ app.use('/api/v1/tasks', taskRouter)
 app.use(errorHandler)
 
 export default app
+
+/*
+TODO
+| Add cache data service
+| Create backend container with docker compose (api)
+| Improve req.user body
+| Improve soft delete for users
+*/

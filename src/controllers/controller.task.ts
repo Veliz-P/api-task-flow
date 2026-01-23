@@ -25,13 +25,12 @@ async function createTask(req: Request, res: Response): Promise<void> {
 async function updateTask(req: Request, res: Response): Promise<void> {
   const { title, description, userId, status } = req.body
   const { id } = req.params
-  if (!TaskService.isTaskStatus(status)) {
+  if (status && !TaskService.isTaskStatus(status)) {
     throw new AppError('Invalid task status')
   }
   const updatedTask = await TaskService.updateTask(
     Number(id),
     title,
-    userId,
     description,
     status as TaskState
   )

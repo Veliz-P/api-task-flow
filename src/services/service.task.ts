@@ -32,35 +32,28 @@ class TaskService {
 
   public static async updateTask(
     id: number,
-    title: string,
-    userId: number,
+    title?: string,
     description?: string,
-    status: TaskState = TaskState.PENDING
+    status?: TaskState
   ): Promise<Task> {
-    if (!title || !userId || !id)
-      throw new InvalidDataError(
-        'Required fields not provided, these are: title, userId, id'
-      )
-    if (isNaN(id) || id <= 0) throw new InvalidDataError('Invalid ID')
-    if (isNaN(userId) || userId <= 0)
-      throw new InvalidDataError('Invalid userId')
-    const user = await UserService.getUserById(userId)
-    if (!user) throw new NotFoundError('User not found')
-
+    if (id && (isNaN(id) || id <= 0)) throw new InvalidDataError('Invalid ID')
     const task = await prisma.task.findFirst({
       where: {
         id,
-        userId,
         isDeleted: false,
       },
     })
     if (!task) throw new NotFoundError('Task not found')
+
+    const user = await UserService.getUserById(task.userId)
+    if (!user) throw new NotFoundError('User not found')
+
     return await prisma.task.update({
       data: {
-        title,
-        description,
-        status,
-        userId: userId,
+        title: title ? title : task.title,
+        description: description ? description : task.description,
+        status: status ? status : task.status,
+        userId: task.userId,
       },
       where: {
         id,
