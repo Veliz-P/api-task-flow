@@ -18,7 +18,6 @@ export default app
 /*
 TODO
 | Add cache data service
-| Create backend container with docker compose (api)
 | Improve req.user body
-| Improve soft delete for users
+| Improve data validations from req.body
 */

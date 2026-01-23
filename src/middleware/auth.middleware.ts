@@ -21,7 +21,6 @@ export function authHandler(
   if (!payload || typeof payload !== 'object' || !('id' in payload)) {
     throw new UnauthorizedError()
   }
-  // TODO: set user header to req
   req.user = payload.id
   next()
 }
